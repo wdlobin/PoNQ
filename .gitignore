@@ -129,17 +129,35 @@ dmypy.json
 .pyre/
 
 
+# Local outputs, training datasets, and installation cache
+/out/
+/datasets/
+/training-data/
+/data/datasets/
+/data/training/
+/wheel-cache/
+/overrides/
+/loss.png
+result_*
+*.h5
+*.hdf5
+*.npy
+*.npz
+*.sdf
 *.pt
+*.pth
+*.ckpt
 *.pkl
-*.png
-*.jpeg
-*.ply
 *.obj
+*.ply
 *.off
 
-.vscode
-*.npy
-*.hdf5
+# Versioned assets required for the Windows demo
+!/data/bunny.obj
+!/data/tshirt.obj
+!/data/pretrained_PoNQ_ABC.pt
 
-result_*
-*.sdf
+# Share workspace-relative VS Code settings and launch presets
+/.vscode/*
+!/.vscode/settings.json
+!/.vscode/launch.json

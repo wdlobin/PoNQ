@@ -2,8 +2,7 @@ import torch
 from torch import nn
 import numpy as np
 import trimesh
-import torch_scatter
-from pytorch3d.ops import knn_points
+from direct_neighbors import nearest_indices
 from PoNQ_to_mesh import MeshFromPoNQ
 
 # utilities
@@ -67,8 +66,15 @@ def cluster_samples_quadrics(predicted_points, samples, normals, eps=0):
     count: torch.tensor
         PxN number of samples in each Voronoi region  
     """
-    closest_idx = knn_points(
-        samples, predicted_points).idx.squeeze(-1)  # k=1
+    try:
+        from pytorch3d.ops import knn_points
+    except ImportError:
+        closest_idx = torch.stack([
+            nearest_indices(sample, points)
+            for sample, points in zip(samples, predicted_points)
+        ])
+    else:
+        closest_idx = knn_points(samples, predicted_points).idx.squeeze(-1)
 
     # Compute mean quadrics in the voronoi
     ds = -(normals * samples).sum(-1)
@@ -81,37 +87,22 @@ def cluster_samples_quadrics(predicted_points, samples, normals, eps=0):
         quadrics[..., :3, 3] += -eps*samples
         # TODO: update component
 
-    quadrics = quadrics.reshape(
-        samples.shape[0], samples.shape[1], 16
-    )
-    mean_quadrics = torch_scatter.scatter_mean(
-        quadrics,
-        closest_idx.unsqueeze(2).repeat(1, 1, 16),
-        1,
-        torch.zeros(
-            (predicted_points.shape[0], predicted_points.shape[1], 16), device=predicted_points.device),
-    )
-    mean_quadrics = mean_quadrics.reshape(
-        predicted_points.shape[0], predicted_points.shape[1], 4, 4)
+    batch_size, n_points = predicted_points.shape[:2]
+    count = closest_idx.new_zeros(batch_size, n_points)
+    count.scatter_add_(1, closest_idx, torch.ones_like(closest_idx))
+    denominator = count.clamp_min(1).unsqueeze(-1)
 
-    # Compute mean normals
-    mean_normals = torch_scatter.scatter_mean(
-        normals,
-        closest_idx.unsqueeze(2).repeat(1, 1, 3),
-        1,
-        torch.zeros(
-            (predicted_points.shape[0], predicted_points.shape[1], 3), device=predicted_points.device),
+    quadric_values = quadrics.flatten(start_dim=2)
+    mean_quadrics = quadrics.new_zeros(batch_size, n_points, 16)
+    mean_quadrics.scatter_add_(
+        1, closest_idx.unsqueeze(-1).expand_as(quadric_values), quadric_values
     )
-    # Compute count
-    count = torch_scatter.scatter(
-        torch.ones_like(closest_idx.unsqueeze(2)),
-        closest_idx.unsqueeze(2),
-        1,
-        torch.zeros(
-            (predicted_points.shape[0], predicted_points.shape[1], 1), device=predicted_points.device, dtype=torch.int64),
+    mean_normals = normals.new_zeros(batch_size, n_points, 3)
+    mean_normals.scatter_add_(
+        1, closest_idx.unsqueeze(-1).expand_as(normals), normals
     )
+    return (mean_quadrics / denominator).reshape(batch_size, n_points, 4, 4), mean_normals / denominator, count
 
-    return mean_quadrics, mean_normals, count.squeeze(-1)
 
 
 # def closest_point(predicted_points, gt_points):

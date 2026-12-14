@@ -29,6 +29,35 @@ The code is tested on the listed versions but other versions may also work:
 - yaml 0.2.5
 - scikit-learn 0.19.3
 
+## Windows quick start (CNN inference and Direct)
+
+Use Windows x64 and Python 3.9 x64. The setup creates a fresh project-local
+virtual environment, so each computer can install the project at its own path.
+From the repository root in PowerShell, run:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\setup.ps1
+```
+
+Setup looks for Python through the launcher and the standard installation
+directories. For a custom installation, pass
+`-Python39 'C:\path\to\python.exe'`. Online setup downloads binary wheels
+from PyPI and the PyTorch CUDA 11.6 index. For an offline install, pass
+`-WheelCache 'D:\path\to\wheel-cache'` with the Windows x64 CPython 3.9
+wheels for `requirements-windows.txt`.
+
+Open the repository folder in VS Code with the Python and Python Debugger
+extensions. In **Run and Debug**, choose **PoNQ CNN (source settings)** or
+**PoNQ Direct (source settings)**. Edit the constants near the top of
+`reconstruct.py` or `direct_reconstruct.py` to change the input or output.
+Both launchers choose CUDA when PyTorch detects it and otherwise run on CPU.
+The Windows setup covers these reconstruction entry points. The original
+CNN training and dataset preparation workflows have additional dependencies.
+
+Keep generated results under `out/` and local training data under
+`datasets/` or `training-data/`. The included meshes and pretrained CNN
+weights in `data/` make the example runnable after cloning.
+
 ## Demos
 
 To interactively test our method, please refer to the notebooks in `src/demos/`.

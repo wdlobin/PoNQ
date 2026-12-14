@@ -1,15 +1,18 @@
 import mesh_tools as mt
 from PoNQ import PoNQ
 import os
-import yaml
 from time import time
 import argparse
 import torch
 import numpy as np
-import open3d as o3d
 from tqdm import tqdm
-from pytorch3d.ops import knn_points
-from pytorch3d.loss import chamfer_distance
+from direct_neighbors import chamfer_squared, nearest_indices
+
+try:
+    from pytorch3d.ops import knn_points
+    from pytorch3d.loss import chamfer_distance
+except ImportError:
+    knn_points = chamfer_distance = None
 
 
 def initialize_model(n_points, device, input_pc=None, grid_n=0):
@@ -18,6 +21,8 @@ def initialize_model(n_points, device, input_pc=None, grid_n=0):
         points = mt.mesh_grid(grid_n, True)[
             mt.mask_relevant_voxels(grid_n, input_pc)]
     elif not (input_pc is None):
+        import open3d as o3d
+
         pcd = o3d.geometry.PointCloud(o3d.utility.Vector3dVector(input_pc))
         points = np.asarray(pcd.farthest_point_down_sample(n_points).points)
     else:
@@ -28,12 +33,20 @@ def initialize_model(n_points, device, input_pc=None, grid_n=0):
 def train_simple(V, optimizer, tensor_surface, repulsion_fac=0, sample_fac=1):
     optimizer.zero_grad()
     masks = torch.rand_like(tensor_surface[:, 0]) < sample_fac
-    loss = chamfer_distance(
-        tensor_surface[masks][None, :], V.points[None, :])[0].mean()
-    if repulsion_fac > 0:
-        loss += -repulsion_fac * \
-            (knn_points(V.points[None, :],
-             V.points[None, :], K=2).dists[0, :, 1].mean())
+    selected = tensor_surface[masks]
+    if not len(selected):
+        selected = tensor_surface[:1]
+    if chamfer_distance is None:
+        loss = chamfer_squared(selected, V.points)
+    else:
+        loss = chamfer_distance(selected[None, :], V.points[None, :])[0]
+    if repulsion_fac > 0 and len(V.points) > 1:
+        if knn_points is None:
+            neighbors = nearest_indices(V.points, V.points, k=2)[:, 1]
+            squared_distances = ((V.points - V.points[neighbors]) ** 2).sum(-1)
+        else:
+            squared_distances = knn_points(V.points[None, :], V.points[None, :], K=2).dists[0, :, 1]
+        loss -= repulsion_fac * squared_distances.mean()
     x = loss.item()
     loss.backward()
     optimizer.step()
@@ -49,6 +62,8 @@ def save_output(V, out_dir, name, out_pt=False, out_rvd=False, out_poisson=False
     if out_poisson:
         ppoints = V.points[V.non_void].cpu().detach().numpy()
         pnormals = V.mean_normals[V.non_void].cpu().detach().numpy()
+
+        import open3d as o3d
 
         pcd = o3d.geometry.PointCloud(o3d.utility.Vector3dVector(ppoints))
         pcd.normals = o3d.utility.Vector3dVector(pnormals)
@@ -68,6 +83,8 @@ def save_output(V, out_dir, name, out_pt=False, out_rvd=False, out_poisson=False
 
 
 if __name__ == '__main__':
+    import yaml
+
     parser = argparse.ArgumentParser(
         description='Direct optimization experiment')
     parser.add_argument('config', type=str, help='Path to config file.')

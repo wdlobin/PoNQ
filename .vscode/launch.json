@@ -1,0 +1,38 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "PoNQ CNN (source settings)",
+      "type": "debugpy",
+      "request": "launch",
+      "python": "${workspaceFolder}/.venv/Scripts/python.exe",
+      "program": "${workspaceFolder}/reconstruct.py",
+      "cwd": "${workspaceFolder}",
+      "console": "integratedTerminal"
+    },
+    {
+      "name": "PoNQ CNN (65 samples per axis)",
+      "type": "debugpy",
+      "request": "launch",
+      "python": "${workspaceFolder}/.venv/Scripts/python.exe",
+      "program": "${workspaceFolder}/reconstruct.py",
+      "cwd": "${workspaceFolder}",
+      "console": "integratedTerminal",
+      "args": [
+        "--grid-n",
+        "65",
+        "--output",
+        "${workspaceFolder}/out/bunny-ponq-grid65.obj"
+      ]
+    },
+    {
+      "console": "integratedTerminal",
+      "program": "${workspaceFolder}/direct_reconstruct.py",
+      "python": "${workspaceFolder}/.venv/Scripts/python.exe",
+      "cwd": "${workspaceFolder}",
+      "request": "launch",
+      "type": "debugpy",
+      "name": "PoNQ Direct (source settings)"
+    }
+  ]
+}
