@@ -5,14 +5,15 @@ from time import perf_counter
 import torch
 
 REPO = Path(__file__).resolve().parent
-INPUT_MESH = REPO / "data" / "bunny.obj"
-OUTPUT_MESH = REPO / "out" / "bunny-direct.obj"
-GRID_N = 32
-SURFACE_SAMPLES = 100_000
-EPOCHS = 400
-LEARNING_RATE = 0.001
+INPUT_MESH = REPO / "data" / "watch_trial.stl"
+OUTPUT_MESH = REPO / "out" / "watch-direct-257.obj"
+
+GRID_N = 257
+SURFACE_SAMPLES = 2_000_000
+EPOCHS = 300
+LEARNING_RATE = 0.0005
 SAMPLE_FRACTION = 0.1
-DEVICE = "auto"  # auto, cpu, or cuda
+DEVICE = "auto"
 
 
 def main():

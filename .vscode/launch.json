@@ -32,7 +32,8 @@
       "cwd": "${workspaceFolder}",
       "request": "launch",
       "type": "debugpy",
-      "name": "PoNQ Direct (source settings)"
+      "name": "PoNQ Direct (source settings)",
+      "pythonArgs": ["-E", "-s"]
     }
   ]
 }

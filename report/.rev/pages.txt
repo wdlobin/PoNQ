@@ -1,0 +1,74 @@
+DC · QUADRATIC ERROR FUNCTION|DC 如何在一个单元里放置顶点？
+在规则网格中，找到端点符号相反的边。记录曲面与边的交点 sᵢ 及其单位法向 nᵢ，这对数据称为 Hermite 数据。每个交点给出一个切平面。
+@1@
+候选点到各切平面的有符号距离就是残差。把法向逐行放入 H，同时逼近所有切平面，得到对偶轮廓法（DC）的二次误差函数 QEF。
+@2@
+将平方展开，就得到下一节 QEM 中的三个系数。
+@3@
+同一组无权切平面给出的目标相同。DC 常按单元收集交点，PoNQ 的直接优化路线按最近代表点收集样本。
+|一个单元的二维截面
+<div class=tabs id=qTabs></div><div id=qFig></div><p id=qDesc></p><a class=ref style="float:none" href="https://profiles.wustl.edu/en/publications/dual-contouring-of-hermite-data-2/" target=_blank>Ju 等 · Dual Contouring of Hermite Data ↗</a>
+#
+3D CNN · WEIGHT SHARING|为什么第一层只有 1,152 个参数？
+体素的八个格点各有一个 SDF 标量。第 k 个卷积核把八个值按固定顺序加权，加入自己的偏置，再经 LeakyReLU 激活，负半轴斜率固定为 0.01。
+@4@
+每个核有 8 个可训练权重和 1 个偏置。128 个核各输出一个数，拼成每体素的 128 维向量。
+@5@
+卷积核在不同位置重复使用。相同的局部距离模式平移后，仍由同一组权重识别。体素增加会增加运算量和中间结果，参数量不变。
+|五层卷积如何扩大感受野？
+<div id=field></div><label>输入投影后再经过 <b id=depthN></b> 层 3³ 卷积<input id=depth type=range min=0 max=5 value=5></label>@6@<div class=node id=fieldValue></div><p>图中显示原始格点的二维截面。每层步长 1、填充 1，左右各多看到一层。边界的部分位置由填充值代替。</p>
+#
+DECODERS · RESIDUAL BLOCKS|两个位置都由网络预测
+五个分支都读取编码后的 128 维向量，参数各自独立。每个分支串联三个残差块，每块两层 1³ 卷积。输入 x 走捷径与变换结果相加。
+@7@
+最后一层 1³ 卷积把通道数变为目标维数。位置分支以体素中心 g 为参考，最优顶点分支以代表点为参考。N 是每轴体素数。
+@8@
+sg 表示前向保留数值、反向阻断这条梯度路径。顶点损失仍可通过自己的分支训练共享编码器。推理时无需逐个体素再解线性方程。
+|跟踪第一个候选点的 x 坐标
+<div class=node>体素中心 gₓ<b>0.200</b></div><label>代表点偏移量（已缩放）<input id=dp type=range min=-10 max=10 value=6></label><div class=node id=pVal></div><label>建网顶点相对代表点的偏移量<input id=dv type=range min=-10 max=10 value=-4></label><div class=node id=vVal></div><div id=offsetPlot></div><p>标准 K = 4 模型每个体素都输出四组候选。占用概率大于 0.5 且通过输入掩码时整组保留，否则整组舍弃。最终网格可能只用到部分顶点。</p>
+#
+BACKPROPAGATION · ADAMW|误差如何改变共享卷积核？
+本地 ABC 配置按下式加权。训练脚本先用最近代表点为样本匹配法向、二次型和最优顶点，再对各分量或样本求平均。
+@9@
+以一个切平面为例，残差 r 是到平面的有符号距离。平方让正负误差都产生代价，求导给出修正方向。
+@10@
+链式法则把梯度传回解码器和共享编码器。第一层参数在多个体素 t 上重复使用，梯度也从各位置累加。z 是激活前的加权和。
+@11@
+|一个切平面如何监督顶点？
+<div id=gradFig></div><label>顶点沿单位法向的偏移 r<input type=range min=-1 max=1 step=.05 value=.6 id=residual></label><div class=node id=gradVal></div><p>先清空旧梯度，再前向预测并计算损失。<b>backward()</b> 对当前匹配求导，<b>AdamW.step()</b> 利用梯度的一阶、二阶矩估计及权重衰减更新参数。</p><p>图中显示单项负梯度方向。最近邻索引在下一次前向重新计算。Delaunay 和图割不参与反向传播。</p>
+#
+SEED LABELS · HALF-SPACE TEST|先找可靠的内部和外部单元
+用候选顶点做 Delaunay 剖分。外心 C 到四个顶点等距，可能落在单元外。重心 G 是四个顶点的均值，位于单元内。朝外的法向把空间分为正侧和负侧。
+@12@
+<b>论文 §3.3</b>　C 和 G 对四个平面都在负侧时标内，都在正侧时标外。混合情况还需其他依据。
+<b>本地实现</b>　先看外心。四项全负为内，四项均非负为外。含辅助包围盒角点的单元先标外。若重心的平均值与初判方向矛盾，就退回待定。
+缺少内部种子的表面顶点还可在邻域补标足够小的四面体。源码的外部缺失判断有重复条件，不能假设两侧都能补齐。
+|沿一个顶点法向观察 C 和 G
+<div id=seedTabs class=tabs></div><div id=seedFig></div><div id=seedVals></div><p id=seedMsg></p>
+#
+FACE CAPACITY · LOCAL FIT|把共享三角面变成切割代价
+相邻四面体共享的是三角面。在对偶图里，两个节点代表这两个四面体，连接它们的图边代表这张面。容量表示让这张面成为分界面的代价。
+每个顶点用自己的 Q 评价另两个顶点，共六项。齐次坐标为 [vⱼ, 1]，各 Q 先按 A 的最大奇异值归一化。
+@13@
+再计算定向面法向与三个顶点单位法向的夹角之和，使用弧度。N 对应代码的 grid_scale。
+@14@
+|从六项误差算到一条有向边
+<div id=scoreFig></div><label>六项归一化误差之和 × 10⁴<input id=qCost type=range min=0 max=20 value=4></label><label>每个顶点与面法向的夹角（示例三角相同）<input id=angle type=range min=0 max=90 value=15></label><div class=node id=scoreVal></div><p id=scoreRev></p>
+#
+MINIMUM CUT · SOURCE AND SINK|全局最小割怎样选面？
+把确定在内部的四面体合并为源点 s，外部合并为汇点 t。未定四面体各保留一个节点。每对共享三角面的邻居建立双向弧，合并后同向重边的容量相加。
+把所有节点分成两组，源侧 S 为内部，汇侧为外部。只累加从源侧指向汇侧的弧容量。
+@15@
+源码调用最小割求解器。根据最大流最小割定理，可求最大流，再从源点沿有剩余容量的弧搜索，能到达的节点构成一个最小割的源侧。
+右侧穷举两个待定节点的四种分法用于验证。真实模型由图算法求解，无需穷举标签。
+|两个待定节点的四种可能
+<div id=graphFig></div><label>A 与 B 之间的容量<input id=bridge type=range min=1 max=10 value=2></label><div id=choices></div><p id=graphNote></p>
+#
+SURFACE TOPOLOGY · LIMITS|水密能保证到哪一步？
+<b>MC</b>　在符号变化的网格边上插值，按单元查表连三角形。经典查表存在歧义，共享面决策不一致可能开裂。MC33 等方案会进一步消歧。
+<b>DC</b>　在活跃单元中用 QEF 定位顶点，围绕变号网格边连接邻近单元顶点。基础版本仍需处理多片曲面共用顶点、面翻折与自交。
+<b>PoNQ</b>　把完整的内部四面体集合取边界。
+@16@
+若四面体剖分共形、无退化和重叠，外围标外且所有分界面均保留，内部公共面两两抵消。剩下的面沿边闭合，已有剖分的面只能在公共子单形相遇，不会互相穿过。
+|同一条边周围的四面体
+<div id=topTabs class=tabs></div><div id=topFig></div><p id=topText></p><p>薄壁漏采或标签错误可能封孔、丢细节，即使边界仍闭合。退化剖分、数值错误或启用开口删面会破坏前提。</p><a href="https://thomas.lewiner.org/pub/marching_cubes_jgt.html" target=_blank>Lewiner 等 · MC 歧义处理 ↗</a>

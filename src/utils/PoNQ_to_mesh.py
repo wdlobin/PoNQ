@@ -144,7 +144,7 @@ class MeshFromPoNQ(Delaunay):
         voro_dist = (vects**2).sum(-1).mean(-1)[:, None].repeat(4, 1)
         circum_idx = np.arange(len(self.simplices))[:, None].repeat(4, 1)
         for i in void_points:
-            if (lack_outside[i] and lack_outside[i]):
+            if (lack_outside[i] and lack_inside[i]):
                 pass
             else:
                 if (voro_dist[self.simplices == i].min()) < self.circum_tresh:

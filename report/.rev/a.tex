@@ -1,0 +1,32 @@
+\documentclass{article}\usepackage{amsmath,amssymb}\pagestyle{empty}\begin{document}$\displaystyle r_i(x)=n_i^\top(x-s_i),\quad H_{i,:}=n_i^\top,\quad d_i=n_i^\top s_i$
+\newpage
+$\displaystyle \min_x\|Hx-d\|_2^2=\min_x\sum_i r_i(x)^2$
+\newpage
+$\displaystyle A=H^\top H,\quad b=H^\top d,\quad c=d^\top d$
+\newpage
+$\displaystyle f_k=\sigma\!\left(\sum_{j=1}^8 w_{kj}d_j+b_k\right),\quad k=1,\ldots,128$
+\newpage
+$\displaystyle 128\,(2^3\cdot1+1)=1\,152$
+\newpage
+$\displaystyle R_\ell=2+2\ell,\quad \ell=0,\dots,5$
+\newpage
+$\displaystyle y=\sigma\!\left(W_2\sigma(W_1x+b_1)+b_2+x\right)$
+\newpage
+$\displaystyle p_i=g+\frac{D_p(f)_i}{N+1},\quad v_i^*=\mathrm{sg}(p_i)+\frac{D_v(f)_i}{N+1}$
+\newpage
+$\displaystyle L=100(L_{\rm CD}+L_{v^*})+0.1(L_n+L_A+L_{\rm occ})+L_{\rm reg}$
+\newpage
+$\displaystyle r=n_k^\top(v_i^*-s_k),\qquad \nabla_{v_i^*}r^2=2r n_k$
+\newpage
+$\displaystyle \frac{\partial L}{\partial w_{kj}}=\sum_t\frac{\partial L}{\partial f_{tk}}\,\sigma'(z_{tk})\,d_{tj}$
+\newpage
+$\displaystyle h_i(q)=n_i^\top(q-v_i^*),\quad \bar h(G)=\tfrac14\sum_{i=1}^4 h_i(G)$
+\newpage
+$\displaystyle E_Q=\sum_{i=1}^3\sum_{j\ne i}\tilde v_j^\top\frac{Q_i}{\sigma_{\max}(A_i)}\tilde v_j$
+\newpage
+$\displaystyle w=N^2 E_Q+\left(\frac{\sum_i\arccos(\hat n_T^\top\hat n_i)}{1.5}\right)^2$
+\newpage
+$\displaystyle \min_{S\ni s,\ t\notin S}\ \sum_{u\in S,\ v\notin S}w_{u\to v}$
+\newpage
+$\displaystyle \mathcal M=\partial\!\left(\bigcup_{\ell(T)=\mathrm{in}} T\right)$
+\end{document}
