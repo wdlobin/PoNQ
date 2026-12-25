@@ -2,6 +2,21 @@
   "version": "0.2.0",
   "configurations": [
     {
+      "name": "PoNQ Lite (cube reconstruction)",
+      "type": "debugpy",
+      "request": "launch",
+      "python": "${workspaceFolder}/.venv/Scripts/python.exe",
+      "program": "${workspaceFolder}/reconstruct.py",
+      "cwd": "${workspaceFolder}",
+      "console": "integratedTerminal",
+      "pythonArgs": ["-E", "-s"],
+      "env": {
+        "PYTHONPATH": "",
+        "PYTHONNOUSERSITE": "1"
+      },
+      "args": ["--lite"]
+    },
+    {
       "name": "PoNQ CNN (source settings)",
       "type": "debugpy",
       "request": "launch",

@@ -1,5 +1,8 @@
-import os
 import argparse
+import os
+import subprocess
+import sys
+
 import yaml
 
 if __name__ == '__main__':
@@ -20,13 +23,16 @@ if __name__ == '__main__':
     elif args.subd > 1:
         suffix = "_lite_{}".format(args.subd)
 
-    os.system(
-        "python src/eval/eval_ABC.py {}/ABC_{}_32{}".format(args.output_folder, name, suffix))
-    os.system(
-        "python src/eval/eval_ABC.py {}/ABC_{}_64{}".format(args.output_folder, name, suffix))
-    os.system(
-        "python src/eval/eval_THINGI.py {}/Thingi_{}_32{}".format(args.output_folder, name, suffix))
-    os.system(
-        "python src/eval/eval_THINGI.py {}/Thingi_{}_64{}".format(args.output_folder, name, suffix))
-    os.system(
-        "python src/eval/eval_THINGI.py {}/Thingi_{}_128{}".format(args.output_folder, name, suffix))
+    # Keep evaluation workers on the same package paths as the virtual environment.
+    child_env = os.environ.copy()
+    child_env.pop('PYTHONPATH', None)
+    child_env.pop('PYTHONHOME', None)
+    child_env['PYTHONNOUSERSITE'] = '1'
+
+    jobs = [('ABC', 32), ('ABC', 64), ('Thingi', 32), ('Thingi', 64), ('Thingi', 128)]
+    for dataset, resolution in jobs:
+        script = f'src/eval/eval_{dataset.upper()}.py'
+        predictions = f'{args.output_folder}/{dataset}_{name}_{resolution}{suffix}'
+        result = subprocess.run([sys.executable, '-E', '-s', script, predictions], env=child_env)
+        if result.returncode:
+            sys.exit(result.returncode)

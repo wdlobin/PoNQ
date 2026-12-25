@@ -5,9 +5,9 @@ from time import perf_counter
 
 
 REPO = Path(__file__).resolve().parent
-INPUT_MESH = REPO / "data" / "bunny.obj"
-OUTPUT_MESH = REPO / "out" / "bunny-ponq.obj"
-SDF_GRID_N = 33  # Sample points per axis. Each axis has SDF_GRID_N - 1 cells.
+INPUT_MESH = r"E:\projects\Lattice\cube_8_nodes.stl"
+OUTPUT_MESH = REPO / "out" / "cube-lite-16.obj"
+SDF_GRID_N = 17  # Sample points per axis. Each axis has SDF_GRID_N - 1 cells.
 MIN_CUT_GRID_SCALE = None  # None uses the SDF grid size, as in the original demo.
 
 
@@ -18,6 +18,7 @@ def main():
     parser.add_argument("--output", type=Path, default=OUTPUT_MESH)
     parser.add_argument("--grid-n", type=int, default=SDF_GRID_N)
     parser.add_argument("--grid-scale", type=float, default=MIN_CUT_GRID_SCALE)
+    parser.add_argument("--lite", action="store_true", help="Use one representative point per active voxel.")
     parser.add_argument("--device", choices=("auto", "cpu", "cuda"), default="auto")
     args = parser.parse_args()
     if args.grid_n < 2:
@@ -59,9 +60,11 @@ def main():
     sdf_tensor = torch.as_tensor(sdf, dtype=torch.float32, device=device)[None, None]
     mask = torch.as_tensor(make_mask_close(sdf, grid_n), dtype=torch.bool, device=device).reshape(1, -1)
     with torch.no_grad():
-        ponq = CNN_to_PoNQ(model, sdf_tensor, grid_n, mask, device=device)
-        grid_scale = grid_n if args.grid_scale is None else args.grid_scale
-        vertices, faces = ponq.min_cut_surface(grid_scale)
+        ponq = CNN_to_PoNQ(model, sdf_tensor, grid_n, mask, subd=int(args.lite), device=device)
+        grid_scale = args.grid_scale
+        if grid_scale is None:
+            grid_scale = (grid_n - 1) / 2 if args.lite else grid_n
+        vertices, faces = ponq.min_cut_surface(grid_scale, add_noise=args.lite)
 
     if not len(vertices) or not len(faces) or not np.isfinite(vertices).all():
         raise RuntimeError("PoNQ returned an empty or non-finite mesh.")
